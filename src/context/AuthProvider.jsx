@@ -16,16 +16,18 @@ const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
+  // singIn with email
   const createUser = (email, password) => {
     setUser(true);
     return createUserWithEmailAndPassword(auth, email, password);
   };
 
+  // login with email
   const signInUser = (email, password) => {
     setLoading(true);
     return signInWithEmailAndPassword(auth, email, password);
   };
-
+  // google signIn
   const singInWithGoogle = () => {
     setLoading(true);
     return signInWithPopup(auth, googleProvider);

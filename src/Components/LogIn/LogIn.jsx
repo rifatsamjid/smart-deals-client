@@ -1,18 +1,72 @@
-import React from "react";
-import { Link } from "react-router";
+import React, { useContext, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router";
+import { AuthContext } from "../../context/AuthContext";
+import toast from "react-hot-toast";
 
 const LogIn = () => {
-  const handleLogin = (e) => {
+  const { signInUser, singInWithGoogle } = useContext(AuthContext);
+
+  const navigate = useNavigate();
+  const location = useLocation();
+  const from = location.state?.from?.pathname || "/";
+
+  const [loading, setLoading] = useState(false);
+
+  const handleLogin = async (e) => {
     e.preventDefault();
+    setLoading(true);
     const form = e.target;
     const email = form.email.value;
     const password = form.password.value;
-    console.log({email,password})
+    console.log({ email, password });
+    try {
+      const userCredential = await signInUser(email, password);
+      const user = userCredential.user;
+
+      const newUser = {
+        name: user.displayName || "No Name",
+        email: user.email,
+        image: user.photoURL || "",
+      };
+      await fetch("https://smart-deals-server-22q2.onrender.com/users", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(newUser),
+      });
+      toast.success("LogIn Success !");
+      navigate(from, { replace: true });
+    } catch (error) {
+      toast.error(error.message || "LogIn Failed!");
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleGoogleLogin = () => {
+  const handleGoogleLogin = async () => {
+    setLoading(true);
+    try {
+      const result = await singInWithGoogle();
+      const user = result.user;
+
+      const newUser = {
+        name: user.displayName || "No Name",
+        email: user.email,
+        image: user.photoURL,
+      };
+
+      await fetch("https://smart-deals-server-22q2.onrender.com/users", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(newUser),
+      });
+      toast.success("Google LogIn Success!");
+      navigate(from, { replace: true });
+    } catch (error) {
+      toast.error(error.message || "Google Login Failed");
+    } finally {
+      setLoading(false);
+    }
     console.log("Google Login Clicked");
-    
   };
 
   return (
@@ -50,10 +104,11 @@ const LogIn = () => {
           </div>
 
           <button
+            disabled={loading}
             type="submit"
             className="w-full bg-blue-600 text-white py-2 rounded-lg font-medium hover:bg-blue-700 transition-all"
           >
-            Login
+            {loading ? "LogIn..." : "LogIn"}
           </button>
         </form>
 
@@ -64,6 +119,7 @@ const LogIn = () => {
         </div>
 
         <button
+          disabled={loading}
           onClick={handleGoogleLogin}
           className="mt-4 w-full border border-gray-400 py-2 rounded-lg flex items-center justify-center gap-2 hover:bg-gray-100 transition-all"
         >
