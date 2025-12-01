@@ -1,14 +1,26 @@
-import React, { use } from "react";
+import React, { useContext, useState } from "react";
 import { AuthContext } from "../../context/AuthContext";
+import { useLocation, useNavigate } from "react-router";
+import toast from "react-hot-toast";
 
 const Register = () => {
+  const { singInWithGoogle, createUser } = useContext(AuthContext);
+  const navigate = useNavigate();
+  const location = useLocation();
+  const from = location.state?.from?.pathname || "/";
 
-    const {singInWithGoogle}=use(AuthContext)
+  const [loading, setLoading] = useState(false);
 
-
-
-  const handleRegister = (e) => {
+  const validatePassword = (password) => {
+    const hasUppercase = /[A-Z]/.test(password);
+    const hasLowercase = /[a-z]/.test(password);
+    const isLong = password.length >= 6;
+    return hasUppercase && hasLowercase && isLong;
+  };
+  // email password register
+  const handleRegister = async (e) => {
     e.preventDefault();
+
     const form = e.target;
     const name = form.name.value;
     const email = form.email.value;
@@ -16,35 +28,61 @@ const Register = () => {
     const password = form.password.value;
 
     console.log({ name, email, image, password });
+    if (!validatePassword(password)) {
+      toast.error(
+        "Password must contain uppercase, lowercase, and at least 6 characters"
+      );
+      return;
+    }
+    setLoading(true);
+
+    try {
+      const userCredential = await createUser(email, password);
+      const user = userCredential.user;
+      const newUser = {
+        name: name || user.displayName || "No Name",
+        email: user.email,
+        image: image || user.photoURL || "",
+      };
+      await fetch("https://smart-deals-server-22q2.onrender.com/users", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(newUser),
+      });
+
+      toast.success("Registration Successful!");
+      navigate(from, { replace: true });
+    } catch (error) {
+      toast.error(error.message || "Register Failed");
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleGoogleSignIn = () => {
-    singInWithGoogle()
-    .then(result=>{
-        console.log(result)
+  const handleGoogleSignIn = async () => {
+    setLoading(true);
+    try {
+      const result = await singInWithGoogle();
+      const user = result.user;
 
-        const newUser = {
-            name:result.user.displayName,
-            email: result.user.email,
-            image : result.user.photoURL
-        }
-        // create user in data base
+      const newUser = {
+        name: user.displayName || "No Name",
+        email: user.email,
+        image: user.photoURL || "",
+      };
 
-        fetch('https://smart-deals-server-22q2.onrender.com/users',{
-            method:'POST',
-            headers:{
-                'content-type' : 'application/json'
-            },
-            body: JSON.stringify(newUser)
-        } )
-        .then(res=> res.json())
-        .then(data=>{
-            console.log('data after user save',data)
-        })
-    })
-    .catch(error=>{
-        console.log(error)
-    })
+      await fetch("https://smart-deals-server-22q2.onrender.com/users", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(newUser),
+      });
+      toast.success("Google Sign In Successful!");
+      navigate(from, { replace: true });
+    } catch (error) {
+      toast.error(error.message || "Google Sign In Failed");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -108,9 +146,9 @@ const Register = () => {
 
           <button
             type="submit"
-            className="w-full bg-blue-600 text-white py-2 rounded-lg font-medium hover:bg-blue-700 transition-all"
+            className={`w-full bg-blue-600 text-white py-2 rounded-lg font-medium hover:bg-blue-700 transition-all `}
           >
-            Register
+            {loading ? "Creating Account..." : "Register"}
           </button>
         </form>
 

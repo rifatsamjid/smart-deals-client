@@ -11,6 +11,7 @@ import MyBids from "./Components/MyBids/MyBids.jsx";
 import LogIn from "./Components/LogIn/LogIn.jsx";
 import Register from "./Components/Register/Register.jsx";
 import ProductDetails from "./Components/ProductDetails/ProductDetails.jsx";
+import { Toaster } from "react-hot-toast";
 
 const router = createBrowserRouter([
   {
@@ -57,6 +58,23 @@ const router = createBrowserRouter([
 createRoot(document.getElementById("root")).render(
   <StrictMode>
     <AuthProvider>
+      <Toaster
+        position="top-right"
+        reverseOrder={false}
+        gutter={8}
+        toastOptions={{
+          duration: 4000,
+          style: {
+            background: "#363636",
+            color: "#fff",
+            fontSize: "16px",
+          },
+          success: {
+            duration: 3000,
+            icon: "Success",
+          },
+        }}
+      />
       <RouterProvider router={router} />
     </AuthProvider>
   </StrictMode>
